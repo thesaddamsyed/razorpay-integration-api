@@ -1,0 +1,53 @@
+<button id="pay-button">Pay Now</button>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script>
+    document.getElementById('pay-button').onclick = function () {
+
+        // 1. Create Order on Backend
+        fetch('http://localhost:8080/api/payments/create-order?amount=999990&currency=INR', {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(order => {
+
+            const options = {
+                key: "rzp_test_Rn2U2IgluaO9rq",
+                amount: order.amount,
+                currency: order.currency,
+                name: "Your Company",
+                description: "Test Transaction",
+                order_id: order.id,
+
+                // 2. Payment Success Handler
+                handler: function (response) {
+
+                    // 3. Send payment success details to backend
+                    fetch("http://localhost:8080/api/payments/verify", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({
+                            razorpay_payment_id: response.razorpay_payment_id,
+                            razorpay_order_id: response.razorpay_order_id,
+                            razorpay_signature: response.razorpay_signature
+                        })
+                    })
+                    .then(res => res.json())
+                    .then(result => {
+                        console.log(result);
+                        alert("Payment Verified & Saved Successfully!");
+                    })
+                    .catch(err => console.error("Verification Error:", err));
+                },
+
+                theme: {
+                    color: "#3399cc"
+                }
+            };
+
+            const rzp = new Razorpay(options);
+            rzp.open();
+        })
+        .catch(err => console.error(err));
+    };
+</script>
